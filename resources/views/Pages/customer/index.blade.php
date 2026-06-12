@@ -12,7 +12,7 @@
 <th>Name</th>
 <th>Mobile</th>
 
-<th>Action</th>
+<th>Actionsgit add .</th>
 </tr>
 </thead>
 <tbody>
