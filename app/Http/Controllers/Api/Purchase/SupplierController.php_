@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Http\Controllers\Api\Purchase;
+
+use App\Http\Controllers\Controller;
+use App\Models\Purchase\Supplier; 
+use Illuminate\Http\Request;
+
+class SupplierController extends Controller
+{
+    /**
+     * Display a listing of suppliers.
+     */
+    public function index()
+    {
+        $suppliers = Supplier::paginate(10);
+        
+        if (request()->expectsJson()) {
+            return response()->json(["suppliers" => $suppliers]);
+        }
+
+        return view("pages.purchase.supplier.index", compact('suppliers'));
+    }
+
+    /**
+     * Store a newly created supplier.
+     */
+    public function store(Request $request)
+    {
+        $supplier = new Supplier;
+        $supplier->name = $request->name;
+        $supplier->mobile = $request->mobile;
+        $supplier->email = $request->email;
+        $supplier->save();
+
+        if ($request->hasFile('photo')) {
+            $imageName = $supplier->id . '.' . $request->photo->extension();
+            $request->photo->move(public_path('img/suppliers'), $imageName);
+            $supplier->photo = $imageName;
+            $supplier->save();
+        }
+
+        if (request()->expectsJson()) {
+            return response()->json(["message" => "Created Successfully", "supplier" => $supplier]);
+        }
+
+        return back()->with('success', 'Supplier Created Successfully.');
+    }
+
+    /**
+     * Display the specified supplier.
+     */
+    public function show($id)
+    {
+        $supplier = Supplier::find($id);
+        
+        if (!$supplier) {
+            return response()->json(["message" => "Supplier not found"], 404);
+        }
+
+        return response()->json(["supplier" => $supplier]);
+    }
+
+    /**
+     * Update the specified supplier.
+     */
+    public function update(Request $request, $id)
+    {
+        $supplier = Supplier::findOrFail($id);
+        $supplier->name = $request->name;
+        $supplier->mobile = $request->mobile;
+        $supplier->email = $request->email;
+
+        if ($request->hasFile('photo')) {
+            $imageName = $supplier->id . '.' . $request->photo->extension();
+            $request->photo->move(public_path('img/suppliers'), $imageName);
+            $supplier->photo = $imageName;
+        }
+
+        $supplier->save();
+
+        if (request()->expectsJson()) {
+            return response()->json(["message" => "Updated Successfully", "supplier" => $supplier]);
+        }
+
+        return redirect()->route("suppliers.index")->with('success', 'Updated Successfully.');
+    }
+
+    /**
+     * Extra Method: Show delete confirmation view.
+     * This is for web/blade use.
+     */
+    public function delete($id)
+    {
+        $supplier = Supplier::findOrFail($id);
+        return view("pages.Sales.supplier.delete", compact('supplier'));
+    }
+
+    /**
+     * Remove the specified supplier.
+     */
+    public function destroy($id)
+    {
+        $supplier = Supplier::findOrFail($id);
+        
+        // Optional: Delete the photo file from server before deleting record
+        if ($supplier->photo && file_exists(public_path('img/suppliers/' . $supplier->photo))) {
+            unlink(public_path('img/suppliers/' . $supplier->photo));
+        }
+
+        $supplier->delete();
+
+        if (request()->expectsJson()) {
+            return response()->json(["message" => "Deleted Successfully"]);
+        }
+
+        return redirect()->route("suppliers.index")->with('success', 'Deleted Successfully.');
+    }
+}
